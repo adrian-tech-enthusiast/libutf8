@@ -185,6 +185,29 @@ static inline size_t utf8_write_character(uint32_t character, char *bytes_out) {
 }
 
 /**
+ * Measure a text, or the part of it that may be read.
+ *
+ * @param const char *text
+ *   The text. It needs no closing zero byte when it has as many bytes as most_bytes says.
+ * @param size_t most_bytes
+ *   The most bytes to read. SIZE_MAX stands for all of them.
+ *
+ * @return size_t
+ *   The bytes before the closing zero byte, at most most_bytes.
+ */
+static inline size_t utf8_internal_length(const char *text, size_t most_bytes) {
+  // No text is longer than PTRDIFF_MAX, so a larger number stands for all of it. gcc warns when
+  // memchr() gets such a number.
+  if (most_bytes > PTRDIFF_MAX) {
+    return strlen(text);
+  }
+
+  // memchr() stops at the first zero byte, and reads nothing behind it.
+  const char *closing_zero = memchr(text, '\0', most_bytes);
+  return (closing_zero != NULL) ? (size_t)(closing_zero - text) : most_bytes;
+}
+
+/**
  * Measure how much of a text fits without a character that is cut: for a message with little room,
  * for example, or behind snprintf(), which cuts between any two bytes.
  *
@@ -203,11 +226,7 @@ static inline size_t utf8_measure_start(const char *text, size_t most_bytes) {
     return 0;
   }
 
-  // Here memchr() would be shorter. But gcc warns of it when most_bytes is SIZE_MAX.
-  size_t length = 0;
-  while (length < most_bytes && text[length] != '\0') {
-    length++;
-  }
+  size_t length = utf8_internal_length(text, most_bytes);
 
   // Back to the first byte of the last character: it stands right before this place.
   size_t place = length;
