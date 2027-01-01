@@ -15,7 +15,8 @@ which can move the cursor of a terminal or start a new line in a log.
   characters, and `utf8_find_end()` finds the end of a long text, such as the name of the file at
   the end of a path.
 - **No control characters from outside:** `utf8_replace_controls()` makes one space of each line
-  break, tab and other control character, and `utf8_measure_control()` finds one.
+  break, tab and other control character. `utf8_take_clean_byte()` does the same on the way into a
+  stream or an array, and the text itself stays as it is. `utf8_measure_control()` finds one.
 - **Any character as UTF-8:** `utf8_write_character()` writes the one to four bytes of a number of
   Unicode, and refuses a number that is no character.
 - **An answer for any bytes:** a text that isn't UTF-8 does no harm, and no function reads behind
@@ -50,10 +51,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The library is one header: each function is `static inline`, so there is no library file. The newest
 version is on the [releases page](https://github.com/adrian-tech-enthusiast/libutf8/releases). This
-command installs version 1.0.2:
+command installs version 1.1.0:
 
 ```bash
-VERSION=v1.0.2
+VERSION=v1.1.0
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libutf8/$VERSION/include/utf8.h -o /usr/local/include/utf8.h
 ```
 
@@ -109,7 +110,34 @@ It prints:
 [INFO] A new file: 'report.csv [ERROR] The disk is full.'
 ```
 
-### Example 3: a text that was cut before
+### Example 3: the same name, and nobody may change it
+
+A name that belongs to somebody else, or to a constant, has to stay as it is. This program takes it
+byte by byte on the way to the screen, without a copy:
+
+```c
+#include <stdio.h>
+#include <utf8.h>
+
+int main(void) {
+  const char *rest = "report.csv\n[ERROR] The disk is full.";
+  printf("[INFO] A new file: '");
+  while (*rest != '\0') {
+    char byte = utf8_take_clean_byte(&rest);
+    putchar(byte);
+  }
+  printf("'\n");
+  return 0;
+}
+```
+
+It prints:
+
+```text
+[INFO] A new file: 'report.csv [ERROR] The disk is full.'
+```
+
+### Example 4: a text that was cut before
 
 A file has 8 bytes for the name of each town. `San José` has 9, so whoever wrote the file cut it in
 the middle of the `é`, and the last byte is no character any more. This program leaves it away:
@@ -155,6 +183,7 @@ Each function is described in [`include/utf8.h`](include/utf8.h):
 | `size_t utf8_count_characters(const char *text)` | counts the characters of a text |
 | `size_t utf8_measure_control(const char *text)` | tells how many bytes the control character at the start of a text has: 1, 2, or 0 when there is none |
 | `void utf8_replace_controls(char *text)` | makes one space of each control character |
+| `char utf8_take_clean_byte(const char **rest)` | gives the next byte of a text, with a space for a control character, and goes behind it. At the end it gives the zero byte, and stays there |
 | `size_t utf8_measure_byte_order_mark(const char *text, size_t most_bytes)` | tells how many bytes the byte-order mark at the start of a text has: 3, or 0 when there is none |
 | `UTF8_CHARACTER_SIZE` | no function, but a number: the most bytes of a character, 4 |
 
@@ -165,14 +194,17 @@ Each function is described in [`include/utf8.h`](include/utf8.h):
 - **The size of a text doesn't have to be known.** Every function ends at the closing zero byte.
   `utf8_measure_start()` and `utf8_measure_byte_order_mark()` also take a text without one, when
   `most_bytes` isn't more than the text has.
+- **A long text goes into a stream faster in pieces.** In a program with threads, each `fputc()`
+  waits for the lock of the stream. So let `utf8_take_clean_byte()` fill an array of some hundred
+  bytes, and give the array to `fwrite()`.
 - **A character isn't always what a reader sees as one letter.** An accent can be a character of its
   own behind its letter. The library can cut between the two.
 
 ## How it is built
 
-All of it is in `utf8.h`. Each public function stands alone, but for one: `utf8_replace_controls()`
-asks `utf8_measure_control()` at each place of the text. Three short parts are shared, and their
-names begin with `utf8_internal_`:
+All of it is in `utf8.h`. Each public function stands alone, but for two: `utf8_take_clean_byte()`
+asks `utf8_measure_control()` at each place of the text, and `utf8_replace_controls()` writes what
+it gives. Three short parts are shared, and their names begin with `utf8_internal_`:
 
 - **`utf8_internal_is_following()`** tells whether a byte follows the first one of a character. A
   text is cut and counted with this question alone.
