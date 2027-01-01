@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <test.h>
+#include <test_arrays.h>
 #include "../include/utf8.h"
 #include "cut_unit_tests.h"
 
@@ -77,6 +78,7 @@ struct cut_case {
  */
 static size_t measure_closed_start(const char *text, size_t most_bytes) {
   char room[LENGTH_COUNT];
+  unit_test_mark_bytes(room, sizeof(room));
   char *copy = &room[sizeof(room) - most_bytes];
   memcpy(copy, text, most_bytes);
   return utf8_measure_start(copy, most_bytes);
