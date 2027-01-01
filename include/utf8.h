@@ -330,10 +330,46 @@ static inline size_t utf8_measure_control(const char *text) {
 }
 
 /**
+ * Give the next byte of a text without its control characters, and go behind what was read: a space
+ * for each control character, whether it has one byte or two, and every other byte as it is. So a
+ * text goes into a stream or into an array, and stays as it is itself:
+ *
+ *    const char *rest = text;
+ *    while (*rest != '\0') {
+ *      char byte = utf8_take_clean_byte(&rest);
+ *      fputc(byte, stream);
+ *    }
+ *
+ * The control characters are those of utf8_measure_control(): a line break and a tab are among
+ * them. The first of their two bytes alone, as at the end of a text that was cut, is none.
+ *
+ * @param const char **rest
+ *   The address of the place that is read next. It stands behind the byte or the control character
+ *   afterwards. At the closing zero byte it stays there, so a loop that counts bytes has to end
+ *   there too.
+ *
+ * @return char
+ *   The byte. The zero byte at the end of the text, and when rest or the place is NULL.
+ */
+static inline char utf8_take_clean_byte(const char **rest) {
+  if (rest == NULL || *rest == NULL) {
+    return '\0';
+  }
+  const char *text = *rest;
+  if (text[0] == '\0') {
+    return '\0';
+  }
+  size_t control_length = utf8_measure_control(text);
+  *rest += (control_length > 0) ? control_length : 1;
+  return (control_length > 0) ? ' ' : text[0];
+}
+
+/**
  * Replace each control character of a text with one space, in the text itself. The control
  * characters are those of utf8_measure_control(): a line break and a tab are among them.
  *
- * One with two bytes becomes one space too, so the text can get shorter.
+ * One with two bytes becomes one space too, so the text can get shorter. A text that has to stay as
+ * it is goes through utf8_take_clean_byte() instead.
  *
  * @param char *text
  *   The text, with its closing zero byte. NULL does nothing.
@@ -345,10 +381,8 @@ static inline void utf8_replace_controls(char *text) {
   const char *rest = text;
   char *end = text;
   while (*rest != '\0') {
-    size_t control_length = utf8_measure_control(rest);
-    *end = (control_length > 0) ? ' ' : *rest;
+    *end = utf8_take_clean_byte(&rest);
     end++;
-    rest += (control_length > 0) ? control_length : 1;
   }
   *end = '\0';
 }
