@@ -148,7 +148,8 @@ static inline size_t utf8_internal_following_count(char first_byte) {
  * It writes no closing zero byte, so a caller can put characters one after the other.
  *
  * @param uint32_t character
- *   The number of the character in Unicode.
+ *   The number of the character in Unicode. 0 is a character too: it is one zero byte, and a text
+ *   ends there.
  * @param char *bytes_out
  *   Receives the bytes of the character, on success only. It needs room for as many as the
  *   character has; UTF8_CHARACTER_SIZE is enough for each.
@@ -305,6 +306,11 @@ static inline size_t utf8_count_characters(const char *text) {
  * These are U+0001 to U+001F and U+007F with one byte, and U+0080 to U+009F with two bytes. A tab
  * and a line end are among them.
  *
+ * A byte from 80 to 9F alone is none. It can stand in the middle of a letter, as in C3 9B, and only
+ * a terminal that isn't set to UTF-8 takes it as a control character. A longer form of a control
+ * character, such as C0 8A for a line end, is none either: RFC 3629 forbids every reader to take
+ * it.
+ *
  * @param const char *text
  *   The text, with its closing zero byte.
  *
@@ -370,6 +376,9 @@ static inline char utf8_take_clean_byte(const char **rest) {
  *
  * One with two bytes becomes one space too, so the text can get shorter. A text that has to stay as
  * it is goes through utf8_take_clean_byte() instead.
+ *
+ * Two texts that are joined later can make a new control character: C2 at the end of the first one
+ * and 85 at the start of the second. So they are joined first, and cleaned then.
  *
  * @param char *text
  *   The text, with its closing zero byte. NULL does nothing.
