@@ -24,6 +24,8 @@
  *
  * The functions that read a text look at these marks alone. They don't check that the text is
  * UTF-8, and give an answer for any bytes.
+ *
+ * No function keeps anything between two calls, so several threads can use them at the same time.
  */
 
 #ifndef UTF8_H
