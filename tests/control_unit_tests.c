@@ -159,6 +159,11 @@ static const struct replaced_case control_cases[] = {
   {"the first and the last one with one byte", "\x01\x1F\x7F", "   "},
   {"the first and the last one with two bytes", "a\xC2\x80" "b\xC2\x9F" "c", "a b c"},
   {"the first of two bytes alone at the end", "a\xC2", "a\xC2"},
+  {"a letter whose second byte is 9B", "\xC3\x9B" "2J", "\xC3\x9B" "2J"},
+  {"a letter whose second and third byte are from 80 to 9F", "\xE1\x80\x80", "\xE1\x80\x80"},
+  {"the byte 9B alone", "a\x9B" "2J", "a\x9B" "2J"},
+  {"a line end in a longer form", "a\xC0\x8A" "b", "a\xC0\x8A" "b"},
+  {"the separator of two lines, and a change of the direction", "\xE2\x80\xA8\xE2\x80\xAE", "\xE2\x80\xA8\xE2\x80\xAE"},
 };
 
 /**
