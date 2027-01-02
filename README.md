@@ -16,17 +16,24 @@ which can move the cursor of a terminal or start a new line in a log.
   the end of a path.
 - **No control characters from outside:** `utf8_replace_controls()` makes one space of each line
   break, tab and other control character. `utf8_take_clean_byte()` does the same on the way into a
-  stream or an array, and the text itself stays as it is. `utf8_measure_control()` finds one.
+  stream or an array, and the text itself stays as it is. `utf8_measure_control()` finds one. This
+  is for a terminal that is set to UTF-8.
 - **Any character as UTF-8:** `utf8_write_character()` writes the one to four bytes of a number of
   Unicode, and refuses a number that is no character.
-- **An answer for any bytes:** a text that isn't UTF-8 does no harm, and no function reads behind
-  the end of a text. A `NULL` is allowed everywhere.
+- **An answer for any bytes:** each function takes a text that isn't UTF-8 too, and none reads
+  behind the end of a text. A `NULL` is allowed everywhere.
 - **Nothing to link:** the library is one header, and the compiler can place each function's code
   where it is called. There is no allocation, and nothing is kept between two calls. So several
   threads can use it at the same time.
 
 **What it doesn't do:** it doesn't check whether a text is UTF-8, and it knows nothing about the
-width of a character on a screen, about small and large letters, or about other encodings.
+width of a character on a screen, about small and large letters, or about other encodings. And it
+replaces only what Unicode counts as a control character. So these stay:
+
+- the line separator U+2028 and the paragraph separator U+2029, which some readers of a log take as
+  the end of a line;
+- the characters that change the direction of a text, such as U+202E, behind which a name is shown
+  backwards: U+202A to U+202E, and U+2066 to U+2069.
 
 ## Standards and papers
 
@@ -197,6 +204,13 @@ Each function is described in [`include/utf8.h`](include/utf8.h):
 - **A long text goes into a stream faster in pieces.** In a program with threads, each `fputc()`
   waits for the lock of the stream. So let `utf8_take_clean_byte()` fill an array of some hundred
   bytes, and give the array to `fwrite()`.
+- **A terminal that isn't set to UTF-8 isn't safe from a text in UTF-8.** It takes each byte from
+  80 to 9F as a control character, also in the middle of a letter. `Û` has the bytes `C3 9B`, and
+  `9B` begins a command there. Nobody can take such bytes away without losing letters. So the
+  library leaves them, in a letter and alone. A terminal that is set to UTF-8 takes neither as a
+  command.
+- **Join texts before you clean them.** The byte `C2` at the end of one text and `85` at the start
+  of the next are no control character, and together they are U+0085.
 - **A character isn't always what a reader sees as one letter.** An accent can be a character of its
   own behind its letter. The library can cut between the two.
 
