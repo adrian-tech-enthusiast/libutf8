@@ -58,10 +58,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The library is one header: each function is `static inline`, so there is no library file. The newest
 version is on the [releases page](https://github.com/adrian-tech-enthusiast/libutf8/releases). This
-command installs version 1.1.0:
+command installs version 1.1.1:
 
 ```bash
-VERSION=v1.1.0
+VERSION=v1.1.1
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libutf8/$VERSION/include/utf8.h -o /usr/local/include/utf8.h
 ```
 
